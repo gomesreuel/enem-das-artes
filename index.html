@@ -17,9 +17,8 @@
   <meta name="apple-mobile-web-app-title" content="ENEM Artes" />
   <meta name="mobile-web-app-capable" content="yes" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <!-- Fontes hospedadas no próprio site (sem chamadas ao Google Fonts) -->
+  <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="styles.css">
   <style>
     body {
@@ -436,6 +435,12 @@
         </button>
       </div>
     </section>
+    <!-- Rodapé: privacidade e saída do aparelho (LGPD) -->
+    <footer id="app-footer" class="mt-10 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-500">
+      <button onclick="openModal('modal-privacy')" class="font-semibold hover:text-slate-800 underline underline-offset-2 cursor-pointer">🔒 Como usamos seus dados</button>
+      <button onclick="confirmLogout()" class="font-semibold hover:text-slate-800 underline underline-offset-2 cursor-pointer">👋 Não é você? Sair deste aparelho</button>
+      <span>ENEM das Artes • Prof. Reuel Gomes</span>
+    </footer>
   </main>
 
   <!-- MODAL: CONQUISTAS (MEDALHAS) -->
@@ -513,6 +518,44 @@
   </div>
 
   <!-- MODAL: CONFIRMAÇÃO CUSTOMIZADA (SEM ALERT/CONFIRM NATIVOS) -->
+  <!-- MODAL: PRIVACIDADE (LGPD – Lei nº 13.709/2018) -->
+  <div id="modal-privacy" class="fixed inset-0 z-[70] hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-pop">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <h3 class="text-lg font-extrabold text-slate-900">🔒 Como usamos seus dados</h3>
+        <button onclick="closeModal('modal-privacy')" aria-label="Fechar" class="w-9 h-9 shrink-0 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600 cursor-pointer">✕</button>
+      </div>
+      <div class="p-6 overflow-y-auto custom-scroll space-y-4 text-sm text-slate-700 leading-relaxed">
+        <div>
+          <p class="font-bold text-slate-900">O que pedimos</p>
+          <p>Sua escola, série, turno, turma e nome. Nada além disso: sem e-mail, senha, foto, telefone ou localização.</p>
+        </div>
+        <div>
+          <p class="font-bold text-slate-900">Para quê</p>
+          <p>Só para o(a) professor(a) de Arte saber de quem é a nota e lançá-la no diário de classe.</p>
+        </div>
+        <div>
+          <p class="font-bold text-slate-900">Onde ficam</p>
+          <p>Enquanto você joga, suas respostas, XP e conquistas ficam guardados <b>só neste aparelho</b>. Quando você conclui as 100 questões da sua série, são enviados uma única vez ao formulário do professor, na conta institucional da Secretaria de Educação (Google): nome, escola, turma, série concluída, nota final, nota de cada fase e data.</p>
+        </div>
+        <div>
+          <p class="font-bold text-slate-900">Por quanto tempo</p>
+          <p>Até o lançamento das notas no diário, no máximo até o fim do ano letivo. Depois disso, as respostas enviadas são apagadas.</p>
+        </div>
+        <div>
+          <p class="font-bold text-slate-900">Seus direitos</p>
+          <p>Você (ou seu responsável) pode pedir para ver, corrigir ou apagar seus dados, e pedir revisão da sua nota, falando com o professor ou pelo e-mail:<br><a href="mailto:reuelgomes@professor.educ.al.gov.br" class="font-semibold text-indigo-700 underline text-[13px]">reuelgomes@professor.educ.al.gov.br</a></p>
+        </div>
+        <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4">
+          <p class="font-bold text-amber-900">Usa um aparelho emprestado ou da escola?</p>
+          <p class="text-amber-900">Ao terminar, toque em “Sair deste aparelho” para apagar seu nome e seu progresso daqui.</p>
+          <button onclick="closeModal('modal-privacy'); confirmLogout()" class="mt-3 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">👋 Sair deste aparelho</button>
+        </div>
+        <p class="text-xs text-slate-500">Base legal: Lei Geral de Proteção de Dados (Lei nº 13.709/2018), tratamento pelo poder público para fins educacionais (arts. 7º, III, e 23). Nenhum dado sensível é coletado.</p>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-pop">
       <h4 id="confirm-title" class="text-lg font-extrabold text-slate-900">Confirmar ação</h4>
@@ -531,6 +574,7 @@
         <img src="icons/icon-192.png" alt="ENEM das Artes" width="56" height="56" class="w-14 h-14 rounded-2xl shadow-md mx-auto mb-1">
         <h3 class="text-lg font-extrabold text-slate-900">Antes de começar...</h3>
         <p class="text-xs sm:text-sm text-slate-600">Cada acerto vale 0,1 ponto. Quando você concluir as 100 questões da sua série, sua nota (até 10,0) é enviada ao(à) professor(a). Identifique-se:</p>
+        <button type="button" onclick="openModal('modal-privacy')" class="text-[11px] font-semibold text-indigo-700 underline underline-offset-2 cursor-pointer">🔒 Como usamos seus dados</button>
       </div>
       <div class="space-y-4">
         <div>
@@ -2517,6 +2561,8 @@
       if (!nav) return;
       const isNarrowScreen = window.matchMedia("(max-width: 639px)").matches;
       nav.style.display = (isNarrowScreen && currentViewId !== "view-map") ? "none" : "";
+      const footer = document.getElementById("app-footer");
+      if (footer) footer.style.display = currentViewId === "view-map" ? "" : "none";
       // Celular e tablet: durante o quiz a questão inteira cabe na tela, sem rolar
       const isTouchSize = window.matchMedia("(max-width: 1023px), (pointer: coarse) and (max-width: 1366px)").matches;
       document.body.classList.toggle("quiz-fit", isTouchSize && currentViewId === "view-quiz");
@@ -2922,8 +2968,6 @@
       dados.append("entry.2063848723", `Unidade ${unitNum} – ${r.unitObj.yearLabel} (${r.unitObj.title})`);  // Unidade concluída
       dados.append("entry.19687275", formatNota(r.nota));                                                     // Nota final (0 a 10)
       dados.append("entry.1585900381", `${pct}% (${r.correct} de ${r.total} acertos)`);                       // Porcentagem
-      dados.append("entry.153689843", String(state.xp));                                                     // XP Total
-      dados.append("entry.828386303", String(state.bestStreak));                                             // Melhor Sequência
       dados.append("entry.996754956", dataHora);                                                             // Data/Hora
       dados.append("entry.1688147880", r.fases.join("\n"));                                                  // Notas por fase
       dados.append("entry.1087118322", state.studentSchool || "Não informada");                               // Escola
@@ -3278,7 +3322,27 @@
       reader.readAsText(file);
     }
 
+    // LGPD: apaga do aparelho o nome e o progresso do aluno (útil em aparelhos compartilhados)
+    function confirmLogout() {
+      const rep = state.studentSerie ? getUnitReport(state.studentSerie) : null;
+      const enviada = state.reportsSent && state.studentSerie && state.reportsSent[state.studentSerie];
+      let aviso = "Seu nome e seu progresso serão apagados deste aparelho.";
+      if (rep && !enviada && rep.done > 0) {
+        aviso += ` Atenção: você ainda não concluiu as 100 questões (fez ${rep.done}), então esse progresso será perdido e sua nota ainda não foi enviada.`;
+      }
+      document.getElementById("confirm-title").textContent = "Sair deste aparelho?";
+      document.getElementById("confirm-msg").textContent = aviso;
+      const okBtn = document.getElementById("confirm-ok-btn");
+      okBtn.textContent = "Sair e apagar";
+      okBtn.onclick = () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        location.reload();
+      };
+      openModal("modal-confirm");
+    }
+
     function confirmResetProgress() {
+      document.getElementById("confirm-ok-btn").textContent = "Confirmar";
       document.getElementById("confirm-title").textContent = "Resetar todo o progresso?";
       document.getElementById("confirm-msg").textContent = "Isso apagará todas as respostas salvas, XP, moedas e medalhas deste navegador.";
       const okBtn = document.getElementById("confirm-ok-btn");

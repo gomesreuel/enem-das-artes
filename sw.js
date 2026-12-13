@@ -1,9 +1,27 @@
-const CACHE_NAME = "enem-das-artes-v8";
+const CACHE_NAME = "enem-das-artes-v9";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./styles.css",
+  "./fonts/fonts.css",
+  "./fonts/inter-latin-400-normal.woff2",
+  "./fonts/inter-latin-500-normal.woff2",
+  "./fonts/inter-latin-600-normal.woff2",
+  "./fonts/inter-latin-700-normal.woff2",
+  "./fonts/inter-latin-800-normal.woff2",
+  "./fonts/inter-latin-ext-400-normal.woff2",
+  "./fonts/inter-latin-ext-500-normal.woff2",
+  "./fonts/inter-latin-ext-600-normal.woff2",
+  "./fonts/inter-latin-ext-700-normal.woff2",
+  "./fonts/inter-latin-ext-800-normal.woff2",
+  "./fonts/lora-latin-400-italic.woff2",
+  "./fonts/lora-latin-400-normal.woff2",
+  "./fonts/lora-latin-600-normal.woff2",
+  "./fonts/lora-latin-ext-400-italic.woff2",
+  "./fonts/lora-latin-ext-400-normal.woff2",
+  "./fonts/lora-latin-ext-600-normal.woff2",
+
   "./icons/icon-72.png",
   "./icons/icon-96.png",
   "./icons/icon-128.png",
