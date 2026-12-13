@@ -232,8 +232,8 @@
             📊 Desempenho
           </button>
 
-          <button onclick="openModal('modal-teacher')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
-            👩‍🏫 Banco & Prof.
+          <button onclick="openTeacherArea()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+            🔒 Banco & Prof.
           </button>
         </div>
       </div>
@@ -477,6 +477,20 @@
   </div>
 
   <!-- MODAL: MODO PROFESSOR / BANCO DE 300 QUESTÕES -->
+  <!-- Senha do professor (acesso restrito ao Banco & Prof.) -->
+  <div id="modal-teacher-lock" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <form onsubmit="event.preventDefault(); checkTeacherPassword()" class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop">
+      <h3 class="text-lg font-extrabold text-slate-900">🔒 Acesso restrito</h3>
+      <p class="text-sm text-slate-600 mt-1">Área do professor. Digite a senha para abrir o banco de questões e os gabaritos.</p>
+      <input type="password" id="teacher-password" autocomplete="current-password" placeholder="Senha do professor" class="mt-4 w-full text-base bg-white border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+      <p id="teacher-password-error" class="hidden text-sm font-semibold text-rose-600 mt-2">Senha incorreta.</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-teacher-lock')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold cursor-pointer">Entrar</button>
+      </div>
+    </form>
+  </div>
+
   <div id="modal-teacher" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-pop">
       <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
@@ -505,6 +519,9 @@
           </label>
           <button onclick="closeModal('modal-teacher'); openIdentityModal()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer">
             ✏️ Alterar identificação
+          </button>
+          <button onclick="lockTeacherArea()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer">
+            🔒 Bloquear
           </button>
           <button onclick="confirmResetProgress()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
             🗑 Resetar Dados
@@ -3153,7 +3170,10 @@
       SoundFX.click();
       if (id === "modal-achievements") renderAchievementsModal();
       if (id === "modal-stats") renderStatsModal();
-      if (id === "modal-teacher") initTeacherModal();
+      if (id === "modal-teacher") {
+        if (!profUnlocked) { openTeacherArea(); return; }
+        initTeacherModal();
+      }
       document.getElementById(id).classList.remove("hidden");
     }
 
@@ -3279,6 +3299,50 @@
       };
       showView("view-quiz");
       renderQuestion();
+    }
+
+
+    // ===== Acesso restrito ao Banco & Prof. =====
+    // A senha não fica no código: só um resumo criptográfico (PBKDF2-SHA256) dela.
+    const PROF_SALT = "enem-das-artes::prof::v1";
+    const PROF_HASH = "0edcb27d01b9202213141265c451b48203d4600ec028544b038d03aaeb618b41";
+    const PROF_ITER = 150000;
+    let profUnlocked = false; // vale só enquanto a aba estiver aberta
+
+    async function hashTeacherPassword(pwd) {
+      if (!(window.crypto && crypto.subtle)) return "";
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey("raw", enc.encode(pwd), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(PROF_SALT), iterations: PROF_ITER }, key, 256);
+      return Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function openTeacherArea() {
+      if (profUnlocked) { openModal("modal-teacher"); return; }
+      const inp = document.getElementById("teacher-password");
+      inp.value = "";
+      document.getElementById("teacher-password-error").classList.add("hidden");
+      openModal("modal-teacher-lock");
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    async function checkTeacherPassword() {
+      const inp = document.getElementById("teacher-password");
+      const h = await hashTeacherPassword(inp.value);
+      if (h && h === PROF_HASH) {
+        profUnlocked = true;
+        closeModal("modal-teacher-lock");
+        openModal("modal-teacher");
+      } else {
+        document.getElementById("teacher-password-error").classList.remove("hidden");
+        inp.select();
+      }
+    }
+
+    function lockTeacherArea() {
+      profUnlocked = false;
+      closeModal("modal-teacher");
+      showToast("🔒 Área do professor bloqueada.", "info");
     }
 
     function initTeacherModal() {
