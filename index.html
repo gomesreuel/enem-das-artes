@@ -2301,18 +2301,13 @@
 
     function isChapterUnlocked(unitNum, chapIdx) {
       if (state.freeMode) return true;
-      if (unitNum === 1 && chapIdx === 0) return true;
+      // Cada série (1º, 2º, 3º ano) é um percurso independente: o 1º capítulo de toda série já começa aberto.
+      if (chapIdx === 0) return true;
       const unitObj = CURRICULUM.find(u => u.unit === unitNum);
-      if (chapIdx > 0) {
-        const prevChap = unitObj.chapters[chapIdx - 1];
-        return getChapProgress(prevChap.id).done >= 10; // Desbloqueia ao concluir metade (10Q) do anterior
-      } else {
-        // Primeiro capítulo da Unidade 2 ou 3: exige pelo menos 30 questões na unidade anterior
-        const prevUnit = CURRICULUM.find(u => u.unit === unitNum - 1);
-        const prevDone = prevUnit.chapters.reduce((acc, c) => acc + getChapProgress(c.id).done, 0);
-        return prevDone >= 30;
-      }
+      const prevChap = unitObj.chapters[chapIdx - 1];
+      return getChapProgress(prevChap.id).done >= 10; // Desbloqueia ao concluir metade (10Q) do capítulo anterior da mesma série
     }
+
 
     function showToast(msg, type = "info") {
       const container = document.getElementById("toast-container");
