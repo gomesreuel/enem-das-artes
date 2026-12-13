@@ -8,6 +8,8 @@ ENEM das Artes é um jogo web gratuito para revisar conteúdos de Arte (Linguage
 
 Acesse: https://gomesreuel.github.io/enem-das-artes/
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25142572.svg)](https://doi.org/10.5281/zenodo.25142572)
+
 ## Instalar no celular, tablet ou computador
 
 O ENEM das Artes funciona como app (PWA): abre em tela cheia, tem ícone próprio e funciona sem internet depois da primeira visita.

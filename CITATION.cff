@@ -7,6 +7,7 @@ authors:
     given-names: "Reuel Gomes da"
     email: "reuel.aulas@gmail.com"
 license: MIT
+doi: "10.5281/zenodo.25142572"
 url: "https://gomesreuel.github.io/enem-das-artes/"
 repository-code: "https://github.com/gomesreuel/enem-das-artes"
 version: "1.0.0"
