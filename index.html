@@ -437,6 +437,7 @@
     </section>
     <!-- Rodapé: privacidade e saída do aparelho (LGPD) -->
     <footer id="app-footer" class="mt-10 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-500">
+      <p id="send-status" class="w-full text-center text-[13px] text-slate-600"></p>
       <button onclick="openModal('modal-privacy')" class="font-semibold hover:text-slate-800 underline underline-offset-2 cursor-pointer">🔒 Como usamos seus dados</button>
       <button onclick="confirmLogout()" class="font-semibold hover:text-slate-800 underline underline-offset-2 cursor-pointer">👋 Não é você? Sair deste aparelho</button>
       <span>ENEM das Artes • Prof. Reuel Gomes</span>
@@ -2248,6 +2249,7 @@
       document.getElementById("modal-student-id").classList.add("hidden");
       SoundFX.click();
       renderMap();
+      checkUnitCompletion();
     }
 
     function saveState() {
@@ -2377,6 +2379,7 @@
     }
 
     function renderMap() {
+      setTimeout(renderSendStatus, 0);
       updateHUD();
       const unitObj = CURRICULUM.find(u => u.unit === state.currentUnit);
 
@@ -2946,13 +2949,56 @@
     }
 
     // Verifica se alguma unidade acabou de ser concluída e ainda não teve a nota enviada
+    // Versão do registro de envios. Envios marcados por versões antigas do app podem ter
+    // sido recusados pelo formulário (campos mudaram), então são refeitos uma vez.
+    const VERSAO_ENVIO = 2;
+
+    function identidadeCompleta() {
+      return !!(state.studentName && state.studentSchool && state.studentTurma);
+    }
+
     function checkUnitCompletion() {
+      if (state.reportsSentVersion !== VERSAO_ENVIO) {
+        state.reportsSent = {};
+        state.reportsSentVersion = VERSAO_ENVIO;
+        saveState();
+      }
       if (!state.reportsSent) state.reportsSent = {};
+      if (!identidadeCompleta()) return; // espera o aluno se identificar
       CURRICULUM.forEach(u => {
         if (state.reportsSent[u.unit]) return;
         const r = getUnitReport(u.unit);
         if (r.total > 0 && r.done === r.total) sendUnitReport(u.unit, r);
       });
+      renderSendStatus();
+    }
+
+    // Botão manual: o aluno pode reenviar a nota de uma série já concluída
+    function resendMyGrade() {
+      const u = state.studentSerie;
+      if (!u) return;
+      const r = getUnitReport(u);
+      if (r.done < r.total) {
+        showToast(`📌 Faltam ${r.total - r.done} questões da sua série para enviar a nota.`, "info");
+        return;
+      }
+      if (!identidadeCompleta()) { openIdentityModal(); return; }
+      sendUnitReport(u, r);
+    }
+
+    function renderSendStatus() {
+      const el = document.getElementById("send-status");
+      if (!el) return;
+      const u = state.studentSerie;
+      if (!u || !state.studentName) { el.innerHTML = ""; return; }
+      const r = getUnitReport(u);
+      const enviada = state.reportsSent && state.reportsSent[u];
+      if (r.done < r.total) {
+        el.innerHTML = `📝 Faltam <b>${r.total - r.done}</b> questões do ${u}º ano para sua nota ser enviada.`;
+      } else {
+        el.innerHTML = (enviada ? `✅ Nota ${formatNota(r.nota)} enviada em ${enviada}. ` : `⏳ Nota ${formatNota(r.nota)} aguardando envio. `) +
+          `<button onclick="resendMyGrade()" class="font-semibold text-indigo-700 underline underline-offset-2 cursor-pointer">📤 Reenviar minha nota</button>`;
+      }
     }
 
     function sendUnitReport(unitNum, r) {
@@ -2983,6 +3029,7 @@
         state.reportsSent[unitNum] = dataHora;
         saveState();
         showToast(`🎓 Unidade ${unitNum} concluída! Nota ${formatNota(r.nota)} enviada ao(à) professor(a).`, "success");
+        renderSendStatus();
       })
       .catch(() => {
         showToast("⚠️ Sem internet agora. Sua nota será enviada automaticamente quando a conexão voltar.", "warn");
@@ -3377,6 +3424,12 @@
        ============================================================================ */
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
+        let recarregou = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (recarregou) return;
+          recarregou = true;
+          location.reload();
+        });
         navigator.serviceWorker.register("sw.js").catch((err) => {
           console.warn("Não foi possível registrar o Service Worker:", err);
         });
