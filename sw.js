@@ -1,8 +1,9 @@
-const CACHE_NAME = "enem-das-artes-v1";
+const CACHE_NAME = "enem-das-artes-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./styles.css",
   "./icons/icon-72.png",
   "./icons/icon-96.png",
   "./icons/icon-128.png",
