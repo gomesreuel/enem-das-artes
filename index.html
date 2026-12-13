@@ -526,7 +526,7 @@
 
   <!-- MODAL: IDENTIFICAÇÃO DO ALUNO (NOME E TURMA) -->
   <div id="modal-student-id" class="fixed inset-0 z-[60] hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 sm:p-8 shadow-2xl space-y-4 animate-pop">
+    <div class="bg-white rounded-3xl max-w-md w-full max-h-[94vh] overflow-y-auto p-5 sm:p-8 shadow-2xl space-y-3 animate-pop">
       <div class="text-center space-y-1">
         <img src="icons/icon-192.png" alt="ENEM das Artes" width="56" height="56" class="w-14 h-14 rounded-2xl shadow-md mx-auto mb-1">
         <h3 class="text-lg font-extrabold text-slate-900">Antes de começar...</h3>
@@ -534,19 +534,23 @@
       </div>
       <div class="space-y-4">
         <div>
-          <p class="text-xs font-bold text-slate-700 mb-1.5">1. Sua série</p>
+          <p class="text-xs font-bold text-slate-700 mb-1.5">1. Sua escola <span class="font-medium text-slate-400">(Escola Estadual)</span></p>
+          <div id="id-escola" class="grid grid-cols-1 gap-2"></div>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-slate-700 mb-1.5">2. Sua série</p>
           <div id="id-serie" class="grid grid-cols-3 gap-2"></div>
         </div>
         <div>
-          <p class="text-xs font-bold text-slate-700 mb-1.5">2. Seu turno</p>
+          <p class="text-xs font-bold text-slate-700 mb-1.5">3. Seu turno</p>
           <div id="id-turno" class="grid grid-cols-2 gap-2"></div>
         </div>
         <div>
-          <p class="text-xs font-bold text-slate-700 mb-1.5">3. Sua turma</p>
+          <p class="text-xs font-bold text-slate-700 mb-1.5">4. Sua turma</p>
           <div id="id-turma" class="grid grid-cols-2 gap-2"><p class="col-span-2 text-xs text-slate-400">Escolha a série e o turno primeiro.</p></div>
         </div>
         <div>
-          <label for="student-name-input" class="text-xs font-bold text-slate-700">4. Seu nome completo</label>
+          <label for="student-name-input" class="text-xs font-bold text-slate-700">5. Seu nome completo</label>
           <input id="student-name-input" oninput="document.getElementById('student-id-error').classList.add('hidden')" type="text" autocomplete="name" autocapitalize="characters" placeholder="Ex.: MARIA DA SILVA SANTOS" class="mt-1 w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 uppercase">
         </div>
         <p id="student-id-error" class="hidden text-xs font-semibold text-rose-600"></p>
@@ -2117,7 +2121,7 @@
       }
       document.getElementById("toggle-free-mode").checked = !!state.freeMode;
       // Pede a identificação no novo formato também para quem se cadastrou antes (sem turno)
-      if (!state.studentName || !state.studentShift || !state.studentTurma) {
+      if (!state.studentName || !state.studentSchool || !state.studentShift || !state.studentTurma) {
         openIdentityModal();
       }
     }
@@ -2128,7 +2132,12 @@
       { id: "MATUTINO", label: "Matutino", sub: "manhã", letras: ["A", "B"] },
       { id: "VESPERTINO", label: "Vespertino", sub: "tarde", letras: ["C", "D"] }
     ];
-    const idSel = { serie: null, turno: null, turma: null };
+    const ESCOLAS = [
+      "Escola Estadual Maria Amélia Sampaio Luz",
+      "Escola Estadual Otacília Jatobá Torres",
+      "Escola Estadual de Coité das Pinhas"
+    ];
+    const idSel = { escola: null, serie: null, turno: null, turma: null };
 
     function chipClass(active) {
       return "py-2.5 rounded-xl border-2 text-sm font-bold transition cursor-pointer " +
@@ -2136,6 +2145,8 @@
     }
 
     function renderIdentityPicker() {
+      document.getElementById("id-escola").innerHTML = ESCOLAS.map((e, i) =>
+        `<button type="button" onclick="pickIdentity('escola', ${i})" class="${chipClass(idSel.escola === e)} px-3 text-left flex items-center gap-2"><span class="text-base">🏫</span><span>${e.replace(/^Escola Estadual (de )?/, "")}</span></button>`).join("");
       document.getElementById("id-serie").innerHTML = [1, 2, 3].map(n =>
         `<button type="button" onclick="pickIdentity('serie', ${n})" class="${chipClass(idSel.serie === n)}">${n}º ano</button>`).join("");
       document.getElementById("id-turno").innerHTML = TURNOS.map(t =>
@@ -2153,14 +2164,16 @@
     }
 
     function pickIdentity(campo, valor) {
+      if (campo === "escola") valor = ESCOLAS[valor];
       idSel[campo] = valor;
-      if (campo !== "turma") idSel.turma = null; // trocar série ou turno exige escolher a turma de novo
+      if (campo === "serie" || campo === "turno") idSel.turma = null; // trocar série ou turno exige escolher a turma de novo
       document.getElementById("student-id-error").classList.add("hidden");
       SoundFX.click();
       renderIdentityPicker();
     }
 
     function openIdentityModal() {
+      idSel.escola = state.studentSchool || null;
       idSel.serie = state.studentSerie || null;
       idSel.turno = state.studentShift || null;
       idSel.turma = state.studentTurma || null;
@@ -2173,13 +2186,15 @@
       const nameVal = document.getElementById("student-name-input").value.trim().replace(/\s+/g, " ").toUpperCase();
       const errEl = document.getElementById("student-id-error");
       let erro = "";
-      if (!idSel.serie) erro = "Escolha sua série.";
+      if (!idSel.escola) erro = "Escolha sua escola.";
+      else if (!idSel.serie) erro = "Escolha sua série.";
       else if (!idSel.turno) erro = "Escolha seu turno.";
       else if (!idSel.turma) erro = "Escolha sua turma.";
       else if (nameVal.split(" ").length < 2) erro = "Digite seu nome completo (nome e sobrenome).";
       if (erro) { errEl.textContent = erro; errEl.classList.remove("hidden"); return; }
 
       state.studentName = nameVal;
+      state.studentSchool = idSel.escola;
       state.studentSerie = idSel.serie;
       state.studentShift = idSel.turno;
       state.studentTurma = idSel.turma;
@@ -2911,6 +2926,7 @@
       dados.append("entry.828386303", String(state.bestStreak));                                             // Melhor Sequência
       dados.append("entry.996754956", dataHora);                                                             // Data/Hora
       dados.append("entry.1688147880", r.fases.join("\n"));                                                  // Notas por fase
+      dados.append("entry.1087118322", state.studentSchool || "Não informada");                               // Escola
 
       fetch(URL_ENVIO_FORMS, {
         method: "POST",
@@ -3270,7 +3286,7 @@
         localStorage.removeItem(STORAGE_KEY);
         state = {
           studentName: state.studentName, studentClass: state.studentClass,
-          studentSerie: state.studentSerie, studentShift: state.studentShift, studentTurma: state.studentTurma,
+          studentSchool: state.studentSchool, studentSerie: state.studentSerie, studentShift: state.studentShift, studentTurma: state.studentTurma,
           currentUnit: state.studentSerie || 1, xp: 0, coins: 60, streak: 0, bestStreak: 0,
           lives: 5, infiniteLives: false, freeMode: false, answered: {}, unlockedAchievements: []
         };
