@@ -497,6 +497,9 @@
             ⬆ Importar JSON
             <input type="file" accept=".json" onchange="importProgressJSON(event)" class="hidden">
           </label>
+          <button onclick="closeModal('modal-teacher'); openIdentityModal()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer">
+            ✏️ Alterar identificação
+          </button>
           <button onclick="confirmResetProgress()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
             🗑 Resetar Dados
           </button>
@@ -523,22 +526,30 @@
 
   <!-- MODAL: IDENTIFICAÇÃO DO ALUNO (NOME E TURMA) -->
   <div id="modal-student-id" class="fixed inset-0 z-[60] hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-4 animate-pop">
+    <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 sm:p-8 shadow-2xl space-y-4 animate-pop">
       <div class="text-center space-y-1">
-        <img src="icons/icon-192.png" alt="ENEM das Artes" width="72" height="72" class="w-[72px] h-[72px] rounded-2xl shadow-md mx-auto mb-2">
+        <img src="icons/icon-192.png" alt="ENEM das Artes" width="56" height="56" class="w-14 h-14 rounded-2xl shadow-md mx-auto mb-1">
         <h3 class="text-lg font-extrabold text-slate-900">Antes de começar...</h3>
-        <p class="text-xs sm:text-sm text-slate-600">Cada acerto vale 0,1 ponto. Quando você concluir as 100 questões da sua série, sua nota (até 10,0) é enviada ao(à) professor(a). Informe seu nome e turma:</p>
+        <p class="text-xs sm:text-sm text-slate-600">Cada acerto vale 0,1 ponto. Quando você concluir as 100 questões da sua série, sua nota (até 10,0) é enviada ao(à) professor(a). Identifique-se:</p>
       </div>
-      <div class="space-y-3">
+      <div class="space-y-4">
         <div>
-          <label class="text-xs font-bold text-slate-700">Nome completo</label>
-          <input id="student-name-input" type="text" placeholder="Ex.: Maria da Silva" class="mt-1 w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+          <p class="text-xs font-bold text-slate-700 mb-1.5">1. Sua série</p>
+          <div id="id-serie" class="grid grid-cols-3 gap-2"></div>
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-700">Turma</label>
-          <input id="student-class-input" type="text" placeholder="Ex.: 2º Ano B" class="mt-1 w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+          <p class="text-xs font-bold text-slate-700 mb-1.5">2. Seu turno</p>
+          <div id="id-turno" class="grid grid-cols-2 gap-2"></div>
         </div>
-        <p id="student-id-error" class="hidden text-xs font-semibold text-rose-600">Preencha os dois campos para continuar.</p>
+        <div>
+          <p class="text-xs font-bold text-slate-700 mb-1.5">3. Sua turma</p>
+          <div id="id-turma" class="grid grid-cols-2 gap-2"><p class="col-span-2 text-xs text-slate-400">Escolha a série e o turno primeiro.</p></div>
+        </div>
+        <div>
+          <label for="student-name-input" class="text-xs font-bold text-slate-700">4. Seu nome completo</label>
+          <input id="student-name-input" oninput="document.getElementById('student-id-error').classList.add('hidden')" type="text" autocomplete="name" autocapitalize="characters" placeholder="Ex.: MARIA DA SILVA SANTOS" class="mt-1 w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 uppercase">
+        </div>
+        <p id="student-id-error" class="hidden text-xs font-semibold text-rose-600"></p>
       </div>
       <button onclick="saveStudentIdentity()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer">
         Começar a Jornada →
@@ -2105,23 +2116,79 @@
         console.warn("Não foi possível carregar localStorage:", e);
       }
       document.getElementById("toggle-free-mode").checked = !!state.freeMode;
-      if (!state.studentName || !state.studentClass) {
-        document.getElementById("modal-student-id").classList.remove("hidden");
+      // Pede a identificação no novo formato também para quem se cadastrou antes (sem turno)
+      if (!state.studentName || !state.studentShift || !state.studentTurma) {
+        openIdentityModal();
       }
     }
 
-    function saveStudentIdentity() {
-      const nameVal = document.getElementById("student-name-input").value.trim();
-      const classVal = document.getElementById("student-class-input").value.trim();
-      if (!nameVal || !classVal) {
-        document.getElementById("student-id-error").classList.remove("hidden");
-        return;
+    // Identificação no mesmo formato dos formulários da escola:
+    // série → turno (MATUTINO/VESPERTINO) → turma (A/B de manhã, C/D à tarde) → nome digitado
+    const TURNOS = [
+      { id: "MATUTINO", label: "Matutino", sub: "manhã", letras: ["A", "B"] },
+      { id: "VESPERTINO", label: "Vespertino", sub: "tarde", letras: ["C", "D"] }
+    ];
+    const idSel = { serie: null, turno: null, turma: null };
+
+    function chipClass(active) {
+      return "py-2.5 rounded-xl border-2 text-sm font-bold transition cursor-pointer " +
+        (active ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200 text-slate-700 hover:border-slate-400");
+    }
+
+    function renderIdentityPicker() {
+      document.getElementById("id-serie").innerHTML = [1, 2, 3].map(n =>
+        `<button type="button" onclick="pickIdentity('serie', ${n})" class="${chipClass(idSel.serie === n)}">${n}º ano</button>`).join("");
+      document.getElementById("id-turno").innerHTML = TURNOS.map(t =>
+        `<button type="button" onclick="pickIdentity('turno', '${t.id}')" class="${chipClass(idSel.turno === t.id)}">${t.label}<span class="block text-[11px] font-medium opacity-70">${t.sub}</span></button>`).join("");
+      const turmaEl = document.getElementById("id-turma");
+      if (!idSel.serie || !idSel.turno) {
+        turmaEl.innerHTML = '<p class="col-span-2 text-xs text-slate-400">Escolha a série e o turno primeiro.</p>';
+      } else {
+        const letras = TURNOS.find(t => t.id === idSel.turno).letras;
+        turmaEl.innerHTML = letras.map(l => {
+          const turma = `${idSel.serie}${l}`;
+          return `<button type="button" onclick="pickIdentity('turma', '${turma}')" class="${chipClass(idSel.turma === turma)}">${turma}</button>`;
+        }).join("");
       }
+    }
+
+    function pickIdentity(campo, valor) {
+      idSel[campo] = valor;
+      if (campo !== "turma") idSel.turma = null; // trocar série ou turno exige escolher a turma de novo
+      document.getElementById("student-id-error").classList.add("hidden");
+      SoundFX.click();
+      renderIdentityPicker();
+    }
+
+    function openIdentityModal() {
+      idSel.serie = state.studentSerie || null;
+      idSel.turno = state.studentShift || null;
+      idSel.turma = state.studentTurma || null;
+      document.getElementById("student-name-input").value = state.studentName || "";
+      renderIdentityPicker();
+      document.getElementById("modal-student-id").classList.remove("hidden");
+    }
+
+    function saveStudentIdentity() {
+      const nameVal = document.getElementById("student-name-input").value.trim().replace(/\s+/g, " ").toUpperCase();
+      const errEl = document.getElementById("student-id-error");
+      let erro = "";
+      if (!idSel.serie) erro = "Escolha sua série.";
+      else if (!idSel.turno) erro = "Escolha seu turno.";
+      else if (!idSel.turma) erro = "Escolha sua turma.";
+      else if (nameVal.split(" ").length < 2) erro = "Digite seu nome completo (nome e sobrenome).";
+      if (erro) { errEl.textContent = erro; errEl.classList.remove("hidden"); return; }
+
       state.studentName = nameVal;
-      state.studentClass = classVal;
+      state.studentSerie = idSel.serie;
+      state.studentShift = idSel.turno;
+      state.studentTurma = idSel.turma;
+      state.studentClass = `${idSel.turma} – ${idSel.turno}`;
+      state.currentUnit = idSel.serie; // abre direto na trilha da série do aluno
       saveState();
       document.getElementById("modal-student-id").classList.add("hidden");
       SoundFX.click();
+      renderMap();
     }
 
     function saveState() {
@@ -3203,7 +3270,8 @@
         localStorage.removeItem(STORAGE_KEY);
         state = {
           studentName: state.studentName, studentClass: state.studentClass,
-          currentUnit: 1, xp: 0, coins: 60, streak: 0, bestStreak: 0,
+          studentSerie: state.studentSerie, studentShift: state.studentShift, studentTurma: state.studentTurma,
+          currentUnit: state.studentSerie || 1, xp: 0, coins: 60, streak: 0, bestStreak: 0,
           lives: 5, infiniteLives: false, freeMode: false, answered: {}, unlockedAchievements: []
         };
         document.getElementById("toggle-free-mode").checked = false;
