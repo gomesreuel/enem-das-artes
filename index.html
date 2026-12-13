@@ -527,7 +527,7 @@
       <div class="text-center space-y-1">
         <img src="icons/icon-192.png" alt="ENEM das Artes" width="72" height="72" class="w-[72px] h-[72px] rounded-2xl shadow-md mx-auto mb-2">
         <h3 class="text-lg font-extrabold text-slate-900">Antes de começar...</h3>
-        <p class="text-xs sm:text-sm text-slate-600">Seus resultados são enviados ao(à) professor(a) ao final de cada etapa. Informe seu nome e turma:</p>
+        <p class="text-xs sm:text-sm text-slate-600">Cada acerto vale 0,1 ponto. Quando você concluir as 100 questões da sua série, sua nota (até 10,0) é enviada ao(à) professor(a). Informe seu nome e turma:</p>
       </div>
       <div class="space-y-3">
         <div>
@@ -2723,6 +2723,7 @@
       updateHUD();
       checkAchievements();
       renderQuestion();
+      checkUnitCompletion();
 
       if (!state.infiniteLives && state.lives === 0) {
         showToast("💔 Suas vidas acabaram! Ative o Treino Livre ou recarregue.", "error");
@@ -2790,42 +2791,80 @@
     }
 
     /* ============================================================================
-       ENVIO DO RESULTADO DA ETAPA PARA O(A) PROFESSOR(A) VIA GOOGLE FORMS
+       ENVIO DA NOTA AO(À) PROFESSOR(A) VIA GOOGLE FORMS
+       Cada acerto vale 0,1 ponto. Cada unidade (série) tem 100 questões, então
+       gabaritar vale 10,0. A nota é enviada UMA vez, só quando o aluno conclui
+       todas as questões da unidade, junto com a nota de cada fase (capítulo).
        ============================================================================ */
-    let resultadoJaEnviadoNestaEtapa = false;
+    const URL_ENVIO_FORMS = "https://docs.google.com/forms/d/e/1FAIpQLSdP8HTJV6suZ3EHVHvYAyK3p5isTA1UsS23XR8N2mC6h52OJQ/formResponse";
+    const PONTOS_POR_ACERTO = 0.1;
+    const envioEmAndamento = {};
 
-    function sendResultToTeacher(correctCount, total, pct) {
-      resultadoJaEnviadoNestaEtapa = true;
+    function formatNota(n) {
+      return n.toFixed(1).replace(".", ",");
+    }
 
-      const urlEnvio = "https://docs.google.com/forms/d/e/1FAIpQLSdP8HTJV6suZ3EHVHvYAyK3p5isTA1UsS23XR8N2mC6h52OJQ/formResponse";
+    function getUnitReport(unitNum) {
+      const unitObj = CURRICULUM.find(u => u.unit === unitNum);
+      let done = 0, total = 0, correct = 0;
+      const fases = [];
+      unitObj.chapters.forEach(c => {
+        const p = getChapProgress(c.id);
+        const totalCap = (QUESTIONS_BANK[c.id] || []).length;
+        total += totalCap; done += p.done; correct += p.correct;
+        fases.push(`Fase ${c.number} – ${c.title}: ${formatNota(p.correct * PONTOS_POR_ACERTO)} (${p.correct}/${totalCap} acertos)`);
+      });
+      return { unitObj, done, total, correct, fases, nota: correct * PONTOS_POR_ACERTO };
+    }
 
-      const agora = new Date();
-      const dataHora = agora.toLocaleString("pt-BR");
+    // Verifica se alguma unidade acabou de ser concluída e ainda não teve a nota enviada
+    function checkUnitCompletion() {
+      if (!state.reportsSent) state.reportsSent = {};
+      CURRICULUM.forEach(u => {
+        if (state.reportsSent[u.unit]) return;
+        const r = getUnitReport(u.unit);
+        if (r.total > 0 && r.done === r.total) sendUnitReport(u.unit, r);
+      });
+    }
+
+    function sendUnitReport(unitNum, r) {
+      if (envioEmAndamento[unitNum]) return;
+      envioEmAndamento[unitNum] = true;
+
+      const dataHora = new Date().toLocaleString("pt-BR");
+      const pct = Math.round((r.correct / r.total) * 100);
 
       const dados = new URLSearchParams();
-      dados.append("entry.894909790", state.studentName || "Não informado");   // Nome
-      dados.append("entry.585230357", state.studentClass || "Não informado"); // Turma
-      dados.append("entry.2063848723", quizSession.title || "");              // Etapa
-      dados.append("entry.19687275", `${correctCount}/${total}`);             // Pontuação
-      dados.append("entry.1585900381", `${pct}%`);                           // Porcentagem
-      dados.append("entry.153689843", String(state.xp));                     // XP Total
-      dados.append("entry.828386303", String(state.bestStreak));             // Melhor Sequência
-      dados.append("entry.996754956", dataHora);                             // Data/Hora
+      dados.append("entry.894909790", state.studentName || "Não informado");                                   // Nome
+      dados.append("entry.585230357", state.studentClass || "Não informado");                                 // Turma
+      dados.append("entry.2063848723", `Unidade ${unitNum} – ${r.unitObj.yearLabel} (${r.unitObj.title})`);  // Unidade concluída
+      dados.append("entry.19687275", formatNota(r.nota));                                                     // Nota final (0 a 10)
+      dados.append("entry.1585900381", `${pct}% (${r.correct} de ${r.total} acertos)`);                       // Porcentagem
+      dados.append("entry.153689843", String(state.xp));                                                     // XP Total
+      dados.append("entry.828386303", String(state.bestStreak));                                             // Melhor Sequência
+      dados.append("entry.996754956", dataHora);                                                             // Data/Hora
+      dados.append("entry.1688147880", r.fases.join("\n"));                                                  // Notas por fase
 
-      fetch(urlEnvio, {
+      fetch(URL_ENVIO_FORMS, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: dados.toString()
       })
       .then(() => {
-        showToast("📤 Resultado enviado ao(à) professor(a)!", "success");
+        if (!state.reportsSent) state.reportsSent = {};
+        state.reportsSent[unitNum] = dataHora;
+        saveState();
+        showToast(`🎓 Unidade ${unitNum} concluída! Nota ${formatNota(r.nota)} enviada ao(à) professor(a).`, "success");
       })
       .catch(() => {
-        resultadoJaEnviadoNestaEtapa = false;
-        showToast("⚠️ Sem conexão. O resultado será reenviado na próxima tentativa.", "warn");
-      });
+        showToast("⚠️ Sem internet agora. Sua nota será enviada automaticamente quando a conexão voltar.", "warn");
+      })
+      .finally(() => { envioEmAndamento[unitNum] = false; });
     }
+
+    // Tenta de novo quando a internet volta ou quando o app é aberto
+    window.addEventListener("online", checkUnitCompletion);
 
     function finishQuizSession() {
       SoundFX.levelUp();
@@ -2833,8 +2872,15 @@
       const correctCount = quizSession.questions.filter(q => state.answered[q.id]?.isCorrect).length;
       const pct = Math.round((correctCount / total) * 100);
 
-      resultadoJaEnviadoNestaEtapa = false;
-      sendResultToTeacher(correctCount, total, pct);
+      // Mostra quanto falta para concluir a unidade (é aí que a nota é enviada)
+      const unidadeAtual = quizSession.questions[0] && quizSession.questions[0].unit;
+      if (unidadeAtual && !(state.reportsSent && state.reportsSent[unidadeAtual])) {
+        const rep = getUnitReport(unidadeAtual);
+        const faltam = rep.total - rep.done;
+        if (faltam > 0) {
+          setTimeout(() => showToast(`📌 Faltam ${faltam} questões para concluir a Unidade ${unidadeAtual} e enviar sua nota ao(à) professor(a).`, "info"), 1200);
+        }
+      }
 
       let stars = "⭐";
       if (pct >= 85) stars = "⭐⭐⭐";
@@ -3175,6 +3221,7 @@
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
       renderMap();
+      checkUnitCompletion();
     });
 
     /* ============================================================================
