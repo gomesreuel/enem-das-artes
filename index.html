@@ -50,6 +50,84 @@
     .animate-pop {
       animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+    /* ===== MODO "CABE NA TELA" (celular e tablet, durante o quiz) =====
+       A questão inteira (texto-base, comando e 5 alternativas) ocupa só a altura
+       da tela; o tamanho da letra se ajusta sozinho para não precisar rolar. */
+    body.quiz-fit { overflow: hidden; }
+    body.quiz-fit > header { display: none; }
+    body.quiz-fit #view-quiz {
+      position: fixed; inset: 0; z-index: 30;
+      height: 100vh; height: 100dvh;
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 8px; padding-top: max(8px, env(safe-area-inset-top));
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+      background: #FAF8F5;
+    }
+    body.quiz-fit #view-quiz > * { margin-top: 0 !important; }
+    body.quiz-fit #view-quiz { animation: none; transform: none; }
+    body.quiz-fit #quiz-topbar { padding: 6px 8px; border-radius: 14px; gap: 6px; flex-wrap: nowrap; }
+    body.quiz-fit #quiz-topbar button { padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+    body.quiz-fit #quiz-title-block { display: none; }
+    body.quiz-fit #quiz-mini-hud { display: inline; }
+    body.quiz-fit #quiz-counter { padding: 4px 9px; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+    body.quiz-fit #quiz-topbar > div:first-child { min-width: 0; flex-shrink: 1; }
+    body.quiz-fit #quiz-topbar > div:first-child button { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    body.quiz-fit #quiz-dots-wrap { display: none; }
+    body.quiz-fit #q-card { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 16px; }
+    body.quiz-fit #q-header-strip { display: none; }
+    body.quiz-fit #q-body {
+      flex: 1; min-height: 0; overflow: hidden;
+      display: flex; flex-direction: column;
+      padding: 8px 10px; gap: calc(var(--qfs, 15px) * 0.45);
+      font-size: var(--qfs, 15px);
+    }
+    body.quiz-fit #q-body > * { margin-top: 0 !important; }
+    body.quiz-fit #q-base-box { padding: 0.55em 0.75em; border-left-width: 3px; }
+    body.quiz-fit #q-base-box > * { margin-top: 0 !important; }
+    body.quiz-fit #q-base-text { font-size: 1em; line-height: 1.38; }
+    body.quiz-fit #q-base-box > div { margin-top: 0.2em !important; justify-content: flex-end; }
+    body.quiz-fit #q-source { font-size: 0.62em; line-height: 1.25; }
+    body.quiz-fit #btn-read-aloud { font-size: 0.72em; padding: 0.25em 0.7em; }
+    body.quiz-fit #q-command { font-size: 1em; line-height: 1.3; }
+    body.quiz-fit #q-hint-box { padding: 0.5em 0.7em; font-size: 0.85em; }
+    body.quiz-fit #q-options { display: flex; flex-direction: column; gap: 0.32em; }
+    body.quiz-fit #q-options > * { margin-top: 0 !important; }
+    body.quiz-fit #q-options button { padding: 0.36em 0.55em; border-width: 1.5px; gap: 0.55em; border-radius: 12px; align-items: center; }
+    body.quiz-fit #q-options button > span:first-child { width: 1.7em; height: 1.7em; font-size: 0.85em; margin-top: 0; border-radius: 8px; }
+    body.quiz-fit #q-options button > span:last-child { font-size: 0.95em; line-height: 1.25; }
+    body.quiz-fit #q-powerups { padding-top: 0.3em; gap: 0.4em; flex-wrap: nowrap; }
+    body.quiz-fit #q-powerups > div { flex-wrap: nowrap; gap: 0.35em; width: 100%; }
+    body.quiz-fit #q-powerups button { flex: 1; justify-content: center; padding: 0.3em 0.3em; font-size: 11px; white-space: nowrap; }
+    body.quiz-fit #q-powerups .pu-label { display: none; }
+    body.quiz-fit #q-powerups .pu-short { display: inline; }
+    body.quiz-fit #q-card.answered #q-base-box { display: none; }
+    /* Depois de responder: o gabarito comentado sobe como uma "gaveta" por cima,
+       sem empurrar a questão para fora da tela. */
+    body.quiz-fit #q-feedback-box {
+      position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 40;
+      max-height: 46vh; max-height: 46dvh; overflow-y: auto;
+      box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.22);
+      padding: 14px 16px; margin: 0 !important;
+    }
+    body.quiz-fit #q-feedback-box > * { margin-top: 0 !important; }
+    body.quiz-fit #q-feedback-box > * + * { margin-top: 8px !important; }
+    body.quiz-fit #fb-explanation { font-size: 14px; line-height: 1.45; }
+    body.quiz-fit #btn-read-aloud { display: none; }
+    body.quiz-fit #btn-read-aloud-top { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    body.quiz-fit #quiz-topbar > div:last-child { gap: 6px; }
+    body.quiz-fit #q-body.fit-tight-1 #q-source { display: none; }
+    body.quiz-fit #q-body.fit-tight-2 #q-powerups { display: none !important; }
+    body.quiz-fit #q-body.fit-scroll { overflow-y: auto; }
+    @media (min-width: 640px) {
+      body.quiz-fit #quiz-dots-wrap { display: block; padding: 6px 8px; border-radius: 14px; }
+      body.quiz-fit #q-powerups .pu-label { display: inline; }
+      body.quiz-fit #q-powerups .pu-short { display: none; }
+      body.quiz-fit #q-powerups button { font-size: 13px; padding: 0.45em 0.5em; }
+      body.quiz-fit #q-body { padding: 14px 18px; }
+      body.quiz-fit #fb-explanation { font-size: 16px; }
+    }
+    body.quiz-fit #toast-container { top: 54px; bottom: auto; left: 8px; right: 8px; align-items: center; }
+
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -213,12 +291,12 @@
     <!-- VIEW 2: QUIZ / RESOLUÇÃO DE QUESTÕES ESTILO ENEM -->
     <section id="view-quiz" class="hidden space-y-5 animate-pop">
       <!-- Top Quiz Bar -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div id="quiz-topbar" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <button onclick="exitQuiz()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer">
             ← Voltar à Trilha
           </button>
-          <div>
+          <div id="quiz-title-block">
             <p id="quiz-breadcrumb" class="text-xs font-bold uppercase tracking-wider text-slate-400">Unidade 1 • Capítulo 1</p>
             <h3 id="quiz-chapter-title" class="text-sm sm:text-base font-extrabold text-slate-800">Arte e Povos Originários</h3>
           </div>
@@ -226,6 +304,8 @@
 
         <!-- Question Navigator Pills (1..20 or 1..15) -->
         <div class="flex items-center gap-2">
+          <span id="quiz-mini-hud" class="hidden text-xs font-bold text-slate-700 whitespace-nowrap"></span>
+          <button onclick="toggleReadAloud()" id="btn-read-aloud-top" title="Ouvir a questão" aria-label="Ouvir a questão em voz alta" class="hidden w-8 h-8 rounded-xl bg-slate-100 text-sm cursor-pointer">🔊</button>
           <span id="quiz-counter" class="text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-xl bg-slate-900 text-white">
             Questão 1 / 20
           </span>
@@ -233,14 +313,14 @@
       </div>
 
       <!-- Mini Question Map Strip -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs">
+      <div id="quiz-dots-wrap" class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs">
         <div id="quiz-dots" class="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scroll">
           <!-- Dots rendered via JS -->
         </div>
       </div>
 
       <!-- ENEM Question Card -->
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div id="q-card" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <!-- Header Meta -->
         <div id="q-header-strip" class="px-5 sm:px-8 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
@@ -255,9 +335,9 @@
         </div>
 
         <!-- Question Content Body -->
-        <div class="p-5 sm:p-8 space-y-6">
+        <div id="q-body" class="p-5 sm:p-8 space-y-6">
           <!-- Texto-Base -->
-          <div class="bg-[#FAF8F5] border-l-4 border-slate-700 rounded-r-2xl p-4 sm:p-6 space-y-3">
+          <div id="q-base-box" class="bg-[#FAF8F5] border-l-4 border-slate-700 rounded-r-2xl p-4 sm:p-6 space-y-3">
             <p id="q-base-text" class="enem-paper text-slate-800 text-sm sm:text-base">
               <!-- Texto base -->
             </p>
@@ -296,13 +376,13 @@
           <div id="q-powerups" class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <button onclick="usePowerup5050()" id="btn-5050" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
-                <span>✂️</span> Eliminar 2 Distratores <span class="px-1.5 py-0.5 rounded bg-amber-200/70 text-[11px]">-15 🪙</span>
+                <span>✂️</span> <span class="pu-label">Eliminar 2 Distratores</span><span class="pu-short hidden">50/50</span> <span class="px-1.5 py-0.5 rounded bg-amber-200/70 text-[11px]">-15 🪙</span>
               </button>
               <button onclick="usePowerupHint()" id="btn-hint" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
-                <span>💡</span> Dica do Curador <span class="px-1.5 py-0.5 rounded bg-indigo-200/70 text-[11px]">-10 🪙</span>
+                <span>💡</span> <span class="pu-label">Dica do Curador</span><span class="pu-short hidden">Dica</span> <span class="px-1.5 py-0.5 rounded bg-indigo-200/70 text-[11px]">-10 🪙</span>
               </button>
               <button onclick="skipQuestion()" id="btn-skip" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
-                <span>⏭️</span> Pular Questão <span class="px-1.5 py-0.5 rounded bg-slate-200 text-[11px]">-5 🪙</span>
+                <span>⏭️</span> <span class="pu-label">Pular Questão</span><span class="pu-short hidden">Pular</span> <span class="px-1.5 py-0.5 rounded bg-slate-200 text-[11px]">-5 🪙</span>
               </button>
             </div>
           </div>
@@ -2153,6 +2233,8 @@
       document.getElementById("hud-coins").textContent = state.coins;
       document.getElementById("hud-streak").textContent = state.streak;
       document.getElementById("hud-lives").textContent = state.infiniteLives ? "∞" : state.lives;
+      const miniHud = document.getElementById("quiz-mini-hud");
+      if (miniHud) miniHud.textContent = `❤️ ${state.infiniteLives ? "∞" : state.lives} · ✨ ${state.xp}`;
 
       // Tabs styling
       [1, 2, 3].forEach(u => {
@@ -2355,8 +2437,48 @@
       if (!nav) return;
       const isNarrowScreen = window.matchMedia("(max-width: 639px)").matches;
       nav.style.display = (isNarrowScreen && currentViewId !== "view-map") ? "none" : "";
+      // Celular e tablet: durante o quiz a questão inteira cabe na tela, sem rolar
+      const isTouchSize = window.matchMedia("(max-width: 1023px), (pointer: coarse) and (max-width: 1366px)").matches;
+      document.body.classList.toggle("quiz-fit", isTouchSize && currentViewId === "view-quiz");
+      requestAnimationFrame(fitQuizToScreen);
     }
     window.addEventListener("resize", updateChromeVisibility);
+
+    // Ajusta o tamanho da letra da questão até tudo caber na altura da tela.
+    // Se nem no tamanho mínimo legível couber (texto muito longo), libera a rolagem só dentro da questão.
+    function fitQuizToScreen() {
+      const qBody = document.getElementById("q-body");
+      if (!qBody) return;
+      if (!document.body.classList.contains("quiz-fit")) {
+        qBody.style.removeProperty("--qfs");
+        qBody.style.paddingBottom = "";
+        qBody.classList.remove("fit-scroll");
+        return;
+      }
+      const fb = document.getElementById("q-feedback-box");
+      qBody.classList.remove("fit-scroll");
+      qBody.style.paddingBottom = "";
+      const maxFs = window.innerWidth >= 640 ? 24 : 16;
+      const minFs = 12;
+      let fs = maxFs;
+      const apply = () => {
+        qBody.style.setProperty("--qfs", fs + "px");
+        const sheetH = fb && !fb.classList.contains("hidden") ? fb.offsetHeight + 10 : 0;
+        qBody.style.paddingBottom = sheetH ? sheetH + "px" : "";
+      };
+      const overflows = () => qBody.scrollHeight > qBody.clientHeight + 1;
+      const shrink = () => {
+        fs = maxFs; apply();
+        while (fs > minFs && overflows()) { fs -= 0.5; apply(); }
+      };
+      // Telas muito pequenas: primeiro tenta só diminuir a letra; se não bastar,
+      // esconde a fonte bibliográfica e, por último, as ajudas (que continuam no topo da trilha).
+      qBody.classList.remove("fit-tight-1", "fit-tight-2");
+      shrink();
+      if (overflows()) { qBody.classList.add("fit-tight-1"); shrink(); }
+      if (overflows()) { qBody.classList.add("fit-tight-2"); shrink(); }
+      if (overflows()) qBody.classList.add("fit-scroll");
+    }
 
     function goHome() {
       showView("view-map");
@@ -2563,6 +2685,11 @@
       } else {
         fbBox.classList.add("hidden");
       }
+
+      document.getElementById("q-card").classList.toggle("answered", !!recorded);
+      const miniHud = document.getElementById("quiz-mini-hud");
+      if (miniHud) miniHud.textContent = `❤️ ${state.infiniteLives ? "∞" : state.lives} · ✨ ${state.xp}`;
+      requestAnimationFrame(fitQuizToScreen);
     }
 
     function submitAnswer(selectedIdx) {
@@ -2612,6 +2739,8 @@
       const icon = document.getElementById("btn-read-aloud-icon");
       const label = document.getElementById("btn-read-aloud-label");
       if (icon) icon.textContent = "🔊";
+      const topBtn = document.getElementById("btn-read-aloud-top");
+      if (topBtn) topBtn.textContent = "🔊";
       if (label) label.textContent = "Ouvir questão";
     }
 
@@ -2638,6 +2767,7 @@
       utterance.onerror = resetReadAloudButton;
       document.getElementById("btn-read-aloud-icon").textContent = "⏹";
       document.getElementById("btn-read-aloud-label").textContent = "Parar leitura";
+      document.getElementById("btn-read-aloud-top").textContent = "⏹";
       window.speechSynthesis.speak(utterance);
     }
 

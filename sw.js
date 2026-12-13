@@ -1,4 +1,4 @@
-const CACHE_NAME = "enem-das-artes-v2";
+const CACHE_NAME = "enem-das-artes-v3";
 const ASSETS = [
   "./",
   "./index.html",
